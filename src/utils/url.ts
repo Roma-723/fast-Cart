@@ -1,0 +1,21 @@
+import axios from "axios";
+
+export const API_IMAGE =  import.meta.env.VITE_API_URL+ '/images'
+function saveToken(token) {
+  localStorage.setItem("token", token);
+}
+
+export const axiosRequest = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  headers: {
+    Authorization: `Bearer ${localStorage.getItem("token")}`, 
+  },
+});
+
+
+export const apiInstance = axios.create({
+  baseURL: import.meta.env.VITE_API,
+});
+
+
+export { saveToken };

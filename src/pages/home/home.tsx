@@ -1,15 +1,23 @@
-import React, { useEffect, useState } from 'react'
-import { Swiper, SwiperSlide } from 'swiper/react'
-import { Pagination } from 'swiper/modules'
-import { ChevronRight, ArrowLeft, ArrowRight, Navigation, Gamepad2 } from 'lucide-react'
-import { Eye, Heart, Star } from 'lucide-react'
+import React, { useEffect, useState } from "react"
+import { Swiper, SwiperSlide } from "swiper/react"
+import { Pagination, Navigation } from "swiper/modules"
 import {
+  ArrowLeft,
+  ArrowRight,
+  Gamepad2,
+  Heart,
+  Eye,
   Smartphone,
   Monitor,
   Watch,
   Camera,
   Headphones,
-} from 'lucide-react'
+} from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import "swiper/css"
+import "swiper/css/pagination"
+import { useCartStore } from "../../store/cart/cart"
+
 import img1 from "../images/img1.png"
 import img3 from "../images/img3.png"
 import img4 from "../images/img4.png"
@@ -20,32 +28,34 @@ import img17 from "../images/img17.png"
 import img19 from "../images/img19.png"
 import img20 from "../images/img20.png"
 import img21 from "../images/img21.png"
+import speakerImg from "../images/img13.png"
 
-import product1 from '../images/img5.png'
-import product2 from '../images/img6.png'
-import product3 from '../images/img7.png'
-import product4 from '../images/img8.png'
-
-import product11 from '../images/img9.png'
-import product12 from '../images/img10.png'
-import product13 from '../images/img11.png'
-import product14 from '../images/img12.png'
-import speakerImg from '../images/img13.png'
-import 'swiper/css'
-import 'swiper/css/pagination'
-import { useCategoryStore } from '../../store/category/category'
-import { useProductStore } from '../../store/product/product'
+import { useCategoryStore } from "../../store/category/category"
+import { useProductStore } from "../../store/product/product"
+import toast from "react-hot-toast"
 
 const categoryList = [
-  { id: 1, title: 'Phones', icon: Smartphone, active: false },
-  { id: 2, title: 'Computers', icon: Monitor, active: false },
-  { id: 3, title: 'SmartWatch', icon: Watch, active: false },
-  { id: 4, title: 'Camera', icon: Camera, active: true },
-  { id: 5, title: 'HeadPhones', icon: Headphones, active: false },
-  { id: 6, title: 'Gaming', icon: Gamepad2, active: false },
+  { id: 1, title: "Phones", icon: Smartphone, active: false },
+  { id: 2, title: "Computers", icon: Monitor, active: false },
+  { id: 3, title: "SmartWatch", icon: Watch, active: false },
+  { id: 4, title: "Camera", icon: Camera, active: true },
+  { id: 5, title: "HeadPhones", icon: Headphones, active: false },
+  { id: 6, title: "Gaming", icon: Gamepad2, active: false },
 ]
 
+interface WishlistItem {
+  id: number
+  productName: string
+  image: string
+  price: number
+  discountPrice: number
+  hasDiscount: boolean
+}
+
 const Home = () => {
+  const { addToCart } = useCartStore()
+  const navigate = useNavigate()
+
   const [timeLeft, setTimeLeft] = useState({
     days: 3,
     hours: 23,
@@ -53,7 +63,7 @@ const Home = () => {
     seconds: 56,
   })
 
-  const [wishlist, setWishlist] = useState<any[]>([])
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([])
 
   const { data, getCategories } = useCategoryStore()
   const { data: products, getProducts } = useProductStore()
@@ -66,6 +76,7 @@ const Home = () => {
     const interval = setInterval(() => {
       const now = new Date().getTime()
       const distance = targetDate.getTime() - now
+
       if (distance <= 0) {
         clearInterval(interval)
         setTimeLeft({
@@ -88,8 +99,8 @@ const Home = () => {
     return () => clearInterval(interval)
   }, [])
 
-  const getWishlistFromStorage = () => {
-    const data = localStorage.getItem('wishlist')
+  const getWishlistFromStorage = (): WishlistItem[] => {
+    const data = localStorage.getItem("wishlist")
     return data ? JSON.parse(data) : []
   }
 
@@ -97,21 +108,54 @@ const Home = () => {
     return wishlist.some((item) => item.id === id)
   }
 
-  const handleToggleWishlist = (item: any) => {
-    const existingWishlist = getWishlistFromStorage()
-    const exists = existingWishlist.some((product: any) => product.id === item.id)
+  const handleGoToDetails = (id: number) => {
+    navigate(`/details/${id}`)
+  }
 
-    let updatedWishlist = []
+  const handleAddToCart = async (id: number) => {
+    try {
+      const result = await addToCart(id)
+      if (result !== false) {
+        toast.success("Product added to cart", {
+          position: "top-center",
+        })
+      } else {
+        toast.error("Product was not added", {
+          position: "top-center",
+        })
+      }
+    } catch {
+      toast.error("Something went wrong", {
+        position: "top-center",
+      })
+    }
+  }
+
+  const handleToggleWishlist = (item: WishlistItem) => {
+    const existingWishlist = getWishlistFromStorage()
+    const exists = existingWishlist.some((product) => product.id === item.id)
+
+    let updatedWishlist: WishlistItem[] = []
 
     if (exists) {
-      updatedWishlist = existingWishlist.filter((product: any) => product.id !== item.id)
+      updatedWishlist = existingWishlist.filter(
+        (product) => product.id !== item.id
+      )
+
+      toast("Removed from wishlist", {
+        position: "top-center",
+      })
     } else {
       updatedWishlist = [...existingWishlist, item]
+
+      toast.success("Successfully added to wishlist", {
+        position: "top-center",
+      })
     }
 
-    localStorage.setItem('wishlist', JSON.stringify(updatedWishlist))
+    localStorage.setItem("wishlist", JSON.stringify(updatedWishlist))
     setWishlist(updatedWishlist)
-    window.dispatchEvent(new Event('wishlistUpdated'))
+    window.dispatchEvent(new Event("wishlistUpdated"))
   }
 
   useEffect(() => {
@@ -120,12 +164,12 @@ const Home = () => {
     setWishlist(getWishlistFromStorage())
   }, [])
 
-  const formatTime = (value: number) => String(value).padStart(2, '0')
+  const formatTime = (value: number) => String(value).padStart(2, "0")
 
   return (
     <div className="w-full">
       <div className="flex flex-col gap-6 lg:flex-row">
-        <div className="hidden lg:block w-[220px] border-r border-gray-200 pr-6">
+        <div className="hidden w-[220px] border-r border-gray-200 pr-6 lg:block">
           {data?.map((item, i) => (
             <div key={i} className="flex items-center justify-between py-2">
               <p className="cursor-pointer text-[15px] transition hover:text-red-500">
@@ -135,7 +179,7 @@ const Home = () => {
           ))}
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           <Swiper
             pagination={{ clickable: true }}
             modules={[Pagination]}
@@ -239,7 +283,9 @@ const Home = () => {
                   {formatTime(timeLeft.minutes)}
                 </h3>
               </div>
+
               <span className="mb-2 text-3xl font-bold text-red-400">:</span>
+
               <div>
                 <p className="mb-1 text-xs font-medium text-black">Seconds</p>
                 <h3 className="text-4xl font-bold tracking-wide">
@@ -263,23 +309,15 @@ const Home = () => {
           <Swiper
             modules={[Navigation]}
             navigation={{
-              prevEl: '.flash-prev',
-              nextEl: '.flash-next',
+              prevEl: ".flash-prev",
+              nextEl: ".flash-next",
             }}
             spaceBetween={24}
             breakpoints={{
-              0: {
-                slidesPerView: 1.2,
-              },
-              480: {
-                slidesPerView: 2,
-              },
-              768: {
-                slidesPerView: 3,
-              },
-              1024: {
-                slidesPerView: 4,
-              },
+              0: { slidesPerView: 1.2 },
+              480: { slidesPerView: 2 },
+              768: { slidesPerView: 3 },
+              1024: { slidesPerView: 4 },
             }}
             className="w-full"
           >
@@ -295,38 +333,62 @@ const Home = () => {
 
                     <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
                       <button
-                        onClick={() => handleToggleWishlist(item)}
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleToggleWishlist(item)
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm transition hover:scale-110 active:scale-95"
                       >
                         <Heart
                           size={18}
-                          className={isWishlisted(item.id) ? 'fill-red-500 text-red-500' : 'text-black'}
+                          className={`transition ${
+                            isWishlisted(item.id)
+                              ? "scale-110 fill-red-500 text-red-500"
+                              : "text-black"
+                          }`}
                         />
                       </button>
-                      <button className="flex h-9 w-9 items-center justify-center rounded-full bg-white">
+
+                      <button
+                        onClick={() => navigate(`/details/${item.id}`)}
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+                      >
                         <Eye size={18} />
                       </button>
                     </div>
 
-                    <div className="flex h-[200px] items-center justify-center">
+                    <div
+                      onClick={() => navigate(`/details/${item.id}`)}
+                      className="flex h-[200px] cursor-pointer items-center justify-center"
+                    >
                       <img
                         src={`https://store-api.softclub.tj/images/${item.image}`}
                         alt={item.productName}
                         className="max-h-[160px] object-contain transition group-hover:scale-105"
                       />
                     </div>
-                    <button className="absolute bottom-0 left-0 w-full translate-y-full bg-black py-3 text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleAddToCart(item.id)
+                      }}
+                      className="absolute bottom-0 left-0 w-full translate-y-full bg-black py-3 text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"
+                    >
                       Add To Cart
                     </button>
                   </div>
 
-                  <div className="pt-4">
+                  <div
+                    onClick={() => handleGoToDetails(item.id)}
+                    className="cursor-pointer pt-4"
+                  >
                     <h3 className="text-base font-medium">
                       {item.productName}
                     </h3>
 
                     <div className="mt-2 flex items-center gap-3">
-                      <span className="text-red-500 font-semibold">
+                      <span className="font-semibold text-red-500">
                         ${item.hasDiscount ? item.discountPrice : item.price}
                       </span>
 
@@ -342,8 +404,11 @@ const Home = () => {
             ))}
           </Swiper>
 
-          <div className="mt-10 flex justify-center mt-20">
-            <button className="m-auto bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-md font-medium transition">
+          <div className="mt-20 flex justify-center">
+            <button
+              onClick={() => navigate("/product")}
+              className="m-auto rounded-md bg-red-500 px-6 py-3 font-medium text-white transition hover:bg-red-600"
+            >
               View All Products
             </button>
           </div>
@@ -356,7 +421,9 @@ const Home = () => {
           </div>
 
           <div className="mb-10 flex items-center justify-between">
-            <h2 className="text-4xl font-semibold text-black">Browse By Category</h2>
+            <h2 className="text-4xl font-semibold text-black">
+              Browse By Category
+            </h2>
 
             <div className="flex items-center gap-3">
               <button className="category-prev flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 transition hover:bg-gray-200">
@@ -371,23 +438,15 @@ const Home = () => {
           <Swiper
             modules={[Navigation]}
             navigation={{
-              prevEl: '.category-prev',
-              nextEl: '.category-next',
+              prevEl: ".category-prev",
+              nextEl: ".category-next",
             }}
             spaceBetween={24}
             breakpoints={{
-              0: {
-                slidesPerView: 2,
-              },
-              480: {
-                slidesPerView: 3,
-              },
-              768: {
-                slidesPerView: 4,
-              },
-              1024: {
-                slidesPerView: 6,
-              },
+              0: { slidesPerView: 2 },
+              480: { slidesPerView: 3 },
+              768: { slidesPerView: 4 },
+              1024: { slidesPerView: 6 },
             }}
           >
             {categoryList.map((item) => {
@@ -398,8 +457,8 @@ const Home = () => {
                   <div
                     className={`flex h-[145px] cursor-pointer flex-col items-center justify-center rounded border transition ${
                       item.active
-                        ? 'border-red-500 bg-red-500 text-white'
-                        : 'border-gray-300 bg-white text-black hover:border-red-400'
+                        ? "border-red-500 bg-red-500 text-white"
+                        : "border-gray-300 bg-white text-black hover:border-red-400"
                     }`}
                   >
                     <Icon size={42} strokeWidth={1.7} />
@@ -411,85 +470,107 @@ const Home = () => {
           </Swiper>
         </section>
 
-        <div>
-          <section className="mt-16 border-b border-gray-200 pb-16">
-            <div className="mb-6 flex items-center gap-4">
-              <div className="h-10 w-5 rounded bg-red-500"></div>
-              <p className="text-sm font-semibold text-red-500">This Month</p>
-            </div>
+        <section className="mt-16 border-b border-gray-200 pb-16">
+          <div className="mb-6 flex items-center gap-4">
+            <div className="h-10 w-5 rounded bg-red-500"></div>
+            <p className="text-sm font-semibold text-red-500">This Month</p>
+          </div>
 
-            <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-3xl font-semibold text-black sm:text-4xl">
-                Best Selling Products
-              </h2>
+          <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-3xl font-semibold text-black sm:text-4xl">
+              Best Selling Products
+            </h2>
 
-              <button className="w-fit rounded bg-red-500 px-12 py-4 text-sm font-medium text-white transition hover:bg-red-600">
-                View All
-              </button>
-            </div>
+            <button className="w-fit rounded bg-red-500 px-12 py-4 text-sm font-medium text-white transition hover:bg-red-600">
+              View All
+            </button>
+          </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {products?.map((item) => (
-                <div key={item.id} className="w-full">
-                  <div className="group relative overflow-hidden rounded-md bg-[#f5f5f5] px-4 py-4">
-                    {item.hasDiscount && (
-                      <span className="absolute left-3 top-3 z-20 rounded bg-red-500 px-3 py-1 text-xs text-white">
-                        SALE
-                      </span>
-                    )}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {products?.map((item) => (
+              <div key={item.id} className="w-full">
+                <div className="group relative overflow-hidden rounded-md bg-[#f5f5f5] px-4 py-4">
+                  {item.hasDiscount && (
+                    <span className="absolute left-3 top-3 z-20 rounded bg-red-500 px-3 py-1 text-xs text-white">
+                      SALE
+                    </span>
+                  )}
 
-                    <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
-                      <button
-                        onClick={() => handleToggleWishlist(item)}
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
-                      >
-                        <Heart
-                          size={18}
-                          className={isWishlisted(item.id) ? 'fill-red-500 text-red-500' : 'text-black'}
-                        />
-                      </button>
-                      <button className="flex h-9 w-9 items-center justify-center rounded-full bg-white">
-                        <Eye size={18} />
-                      </button>
-                    </div>
-
-                    <div className="flex h-[200px] items-center justify-center">
-                      <img
-                        src={`https://store-api.softclub.tj/images/${item.image}`}
-                        alt={item.productName}
-                        className="max-h-[160px] object-contain transition group-hover:scale-105"
+                  <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleToggleWishlist(item)
+                      }}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm transition hover:scale-110 active:scale-95"
+                    >
+                      <Heart
+                        size={18}
+                        className={`transition ${
+                          isWishlisted(item.id)
+                            ? "scale-110 fill-red-500 text-red-500"
+                            : "text-black"
+                        }`}
                       />
-                    </div>
-                    <button className="absolute bottom-0 left-0 w-full translate-y-full bg-black py-3 text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
-                      Add To Cart
+                    </button>
+
+                    <button
+                      onClick={() => navigate(`/details/${item.id}`)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+                    >
+                      <Eye size={18} />
                     </button>
                   </div>
 
-                  <div className="pt-4">
-                    <h3 className="text-base font-medium">
-                      {item.productName}
-                    </h3>
+                  <div
+                    onClick={() => handleGoToDetails(item.id)}
+                    className="flex h-[200px] cursor-pointer items-center justify-center"
+                  >
+                    <img
+                      src={`https://store-api.softclub.tj/images/${item.image}`}
+                      alt={item.productName}
+                      className="max-h-[160px] object-contain transition group-hover:scale-105"
+                    />
+                  </div>
 
-                    <div className="mt-2 flex items-center gap-3">
-                      <span className="text-red-500 font-semibold">
-                        ${item.hasDiscount ? item.discountPrice : item.price}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleAddToCart(item.id)
+                    }}
+                    className="absolute bottom-0 left-0 w-full translate-y-full bg-black py-3 text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"
+                  >
+                    Add To Cart
+                  </button>
+                </div>
+
+                <div
+                  onClick={() => navigate(`/details/${item.id}`)}
+                  className="cursor-pointer pt-4"
+                >
+                  <h3 className="text-base font-medium">
+                    {item.productName}
+                  </h3>
+
+                  <div className="mt-2 flex items-center gap-3">
+                    <span className="font-semibold text-red-500">
+                      ${item.hasDiscount ? item.discountPrice : item.price}
+                    </span>
+
+                    {item.hasDiscount && (
+                      <span className="line-through text-gray-400">
+                        ${item.price}
                       </span>
-
-                      {item.hasDiscount && (
-                        <span className="line-through text-gray-400">
-                          ${item.price}
-                        </span>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <section className="mt-16">
-          <div className="grid items-center gap-8 bg-black px-8 py-10 rounded-xl lg:grid-cols-2 lg:px-14 lg:py-12">
+          <div className="grid items-center gap-8 rounded-xl bg-black px-8 py-10 lg:grid-cols-2 lg:px-14 lg:py-12">
             <div>
               <p className="mb-6 text-sm font-semibold text-green-400">
                 Categories
@@ -536,14 +617,14 @@ const Home = () => {
           </div>
         </section>
 
-        <div className="mb-6 flex mt-15 items-center gap-4">
+        <div className="mb-6 mt-15 flex items-center gap-4">
           <div className="h-10 w-5 rounded bg-red-500"></div>
           <p className="text-sm font-semibold text-red-500">Our Products</p>
         </div>
 
-        <p className='text-3xl font-bold'>Explore Our Products</p>
+        <p className="text-3xl font-bold">Explore Our Products</p>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mt-15 lg:grid-cols-4">
+        <div className="mt-15 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {products?.map((item) => (
             <div key={item.id} className="w-full">
               <div className="group relative overflow-hidden rounded-md bg-[#f5f5f5] px-4 py-4">
@@ -555,38 +636,62 @@ const Home = () => {
 
                 <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
                   <button
-                    onClick={() => handleToggleWishlist(item)}
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleToggleWishlist(item)
+                    }}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm transition hover:scale-110 active:scale-95"
                   >
                     <Heart
                       size={18}
-                      className={isWishlisted(item.id) ? 'fill-red-500 text-red-500' : 'text-black'}
+                      className={`transition ${
+                        isWishlisted(item.id)
+                          ? "scale-110 fill-red-500 text-red-500"
+                          : "text-black"
+                      }`}
                     />
                   </button>
-                  <button className="flex h-9 w-9 items-center justify-center rounded-full bg-white">
+
+                  <button
+                    onClick={() => navigate(`/details/${item.id}`)}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+                  >
                     <Eye size={18} />
                   </button>
                 </div>
 
-                <div className="flex h-[200px] items-center justify-center">
+                <div
+                  onClick={() => navigate(`/details/${item.id}`)}
+                  className="flex h-[200px] cursor-pointer items-center justify-center"
+                >
                   <img
                     src={`https://store-api.softclub.tj/images/${item.image}`}
                     alt={item.productName}
                     className="max-h-[160px] object-contain transition group-hover:scale-105"
                   />
                 </div>
-                <button className="absolute bottom-0 left-0 w-full translate-y-full bg-black py-3 text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
+
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleAddToCart(item.id)
+                  }}
+                  className="absolute bottom-0 left-0 w-full translate-y-full bg-black py-3 text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100"
+                >
                   Add To Cart
                 </button>
               </div>
 
-              <div className="pt-4">
+              <div
+                onClick={() => navigate(`/details/${item.id}`)}
+                className="cursor-pointer pt-4"
+              >
                 <h3 className="text-base font-medium">
                   {item.productName}
                 </h3>
 
                 <div className="mt-2 flex items-center gap-3">
-                  <span className="text-red-500 font-semibold">
+                  <span className="font-semibold text-red-500">
                     ${item.hasDiscount ? item.discountPrice : item.price}
                   </span>
 
@@ -601,7 +706,7 @@ const Home = () => {
           ))}
         </div>
 
-        <div className="mb-6 flex mt-15 items-center gap-4">
+        <div className="mb-6 mt-15 flex items-center gap-4">
           <div className="h-10 w-5 rounded bg-red-500"></div>
           <p className="text-sm font-semibold text-red-500">Featured</p>
         </div>
@@ -694,21 +799,35 @@ const Home = () => {
           </div>
         </section>
 
-        <div className='flex justify-around mt-20'>
+        <div className="mt-20 flex flex-col justify-around gap-10 lg:flex-row">
           <div>
-            <img className='m-auto' src={img19} alt="" />
-            <p className='text-center mt-5 text-2xl font-extrabold'>FREE AND FAST DELIVERY</p>
-            <p className='text-center mt-3 font-medium'>Free delivery for all orders over $140</p>
+            <img className="m-auto" src={img19} alt="" />
+            <p className="mt-5 text-center text-2xl font-extrabold">
+              FREE AND FAST DELIVERY
+            </p>
+            <p className="mt-3 text-center font-medium">
+              Free delivery for all orders over $140
+            </p>
           </div>
+
           <div>
-            <img className='m-auto' src={img20} alt="" />
-            <p className='text-center mt-5 text-2xl font-extrabold'>24/7 CUSTOMER SERVICE</p>
-            <p className='text-center mt-3 font-medium'>Friendly 24/7 customer support</p>
+            <img className="m-auto" src={img20} alt="" />
+            <p className="mt-5 text-center text-2xl font-extrabold">
+              24/7 CUSTOMER SERVICE
+            </p>
+            <p className="mt-3 text-center font-medium">
+              Friendly 24/7 customer support
+            </p>
           </div>
+
           <div>
-            <img className='m-auto' src={img21} alt="" />
-            <p className='text-center mt-5 text-2xl font-extrabold'>MONEY BACK GUARANTEE</p>
-            <p className='text-center mt-3 font-medium'>We return money within 30 days</p>
+            <img className="m-auto" src={img21} alt="" />
+            <p className="mt-5 text-center text-2xl font-extrabold">
+              MONEY BACK GUARANTEE
+            </p>
+            <p className="mt-3 text-center font-medium">
+              We return money within 30 days
+            </p>
           </div>
         </div>
       </section>

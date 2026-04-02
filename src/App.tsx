@@ -49,7 +49,7 @@ const App = () => {
           element: <Checkout />
         },
         {
-          path: 'details',
+          path: 'details/:id',
           element: <Details />
         },
         {
